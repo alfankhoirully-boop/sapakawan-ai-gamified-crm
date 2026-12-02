@@ -1,0 +1,13 @@
+.env
+*.env
+*.jks
+*.keystore
+key.properties
+*.json
+__pycache__/
+.venv/
+*.db
+.dart_tool/
+build/
+_backup_*/
+project_context.txt
