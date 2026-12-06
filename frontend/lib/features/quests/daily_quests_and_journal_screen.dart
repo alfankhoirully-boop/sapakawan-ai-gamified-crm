@@ -1,3 +1,4 @@
+import '../../core/widgets/outreach_and_call_modals.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -960,13 +961,68 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Duo3DButton(
-                    label: buttonText,
-                    icon: buttonIcon,
-                    color: (finished && !isContent && !isCanvasing) ? DuoPalette.beeYellow : (q['color'] as Color),
-                    shadowColor: (finished && !isContent && !isCanvasing) ? DuoPalette.foxOrangeShadow : (q['shadow'] as Color),
-                    onPressed: (finished && !isContent && !isCanvasing) ? null : () => _logQuestStep(i),
-                  ),
+                  if (!isContent && !isCanvasing) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 11),
+                              side: BorderSide(color: q['color'] as Color, width: 2),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
+                            icon: Icon(
+                              q['code'] == 'CALL_WARM' ? Icons.record_voice_over_rounded : Icons.content_copy_rounded,
+                              size: 18,
+                              color: q['color'] as Color,
+                            ),
+                            label: Text(
+                              q['code'] == 'CALL_WARM' ? "Buka Call Script" : "Template Copas",
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: q['color'] as Color),
+                            ),
+                            onPressed: () {
+                              if (q['code'] == 'CALL_WARM') {
+                                OutreachAndCallModals.showLiveCallScript(
+                                  context: context,
+                                  targetName: "Koneksi / Prospek",
+                                  targetRole: "PIC / Rekan",
+                                  targetCompany: "Perusahaan Target",
+                                  phoneNumber: "0812-XXXX-XXXX",
+                                  onCallFinished: () => _logQuestStep(i),
+                                );
+                              } else {
+                                OutreachAndCallModals.showCopyPasteTemplates(
+                                  context: context,
+                                  targetName: "[Nama Target]",
+                                  targetRole: "[Jabatan]",
+                                  targetCompany: "[Nama Perusahaan]",
+                                  onActionCompleted: () => _logQuestStep(i),
+                                );
+                              }
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Duo3DButton(
+                            label: finished ? "Selesai!" : "+1 Selesai",
+                            icon: buttonIcon,
+                            color: finished ? DuoPalette.beeYellow : (q['color'] as Color),
+                            shadowColor: finished ? DuoPalette.foxOrangeShadow : (q['shadow'] as Color),
+                            onPressed: finished ? null : () => _logQuestStep(i),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ] else ...[
+                    Duo3DButton(
+                      label: buttonText,
+                      icon: buttonIcon,
+                      color: (finished && !isContent && !isCanvasing) ? DuoPalette.beeYellow : (q['color'] as Color),
+                      shadowColor: (finished && !isContent && !isCanvasing) ? DuoPalette.foxOrangeShadow : (q['shadow'] as Color),
+                      onPressed: (finished && !isContent && !isCanvasing) ? null : () => _logQuestStep(i),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -1351,3 +1407,4 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
     );
   }
 }
+

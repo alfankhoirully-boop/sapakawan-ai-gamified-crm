@@ -86,3 +86,8 @@ app.include_router(quests_router)
 from script_suggester import router as script_router
 app.include_router(script_router)
 
+
+# Auto-patched Getcontact Hashtag Directory & Apollo Credits
+from directory_search import router as directory_router
+app.include_router(directory_router)
+

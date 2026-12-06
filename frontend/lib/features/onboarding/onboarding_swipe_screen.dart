@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../../core/theme/duo_theme.dart';
@@ -12,7 +11,7 @@ class OnboardingSwipeScreen extends StatefulWidget {
   const OnboardingSwipeScreen({
     super.key,
     this.apiBaseUrl = 'http://localhost:8000',
-    this.userId = 'sales_alfan',
+    this.userId = 'user_connected',
   });
 
   @override
@@ -22,595 +21,415 @@ class OnboardingSwipeScreen extends StatefulWidget {
 class _OnboardingSwipeScreenState extends State<OnboardingSwipeScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
-  final int _totalPages = 4;
   bool _isSubmitting = false;
 
-  // Slide 1: Identitas & Domisili (Data Enrichment)
+  // Input ringkas 4 tahap
   final TextEditingController _nameCtrl = TextEditingController();
-  final TextEditingController _emailCtrl = TextEditingController();
   final TextEditingController _cityCtrl = TextEditingController(text: "Bandung");
-
-  // Slide 2: Profesi & Tujuan Utama
-  final TextEditingController _jobCtrl = TextEditingController();
+  final TextEditingController _roleCtrl = TextEditingController();
   final TextEditingController _companyCtrl = TextEditingController();
-  String _selectedIndustry = "Teknologi / IT";
-  String _selectedGoal = "B2B_SALES";
 
-  final List<String> _industries = [
-    "Teknologi / IT",
-    "Manufaktur & Pabrik",
-    "F&B / Kuliner",
-    "Konstruksi & Properti",
-    "Logistik & Distribusi",
-    "Retail & E-Commerce",
-    "Jasa & Konsultan",
-  ];
+  String _wellnessGoal = "ANTI_LONELINESS";
+  final Set _selectedInterestTags = {"#WellnessMindset", "#KopdarSantai", "#BusinessOwner"};
+  bool _consentPrivacy = true;
+  bool _consentCommunity = true;
 
-  // Slide 3: Penentuan ICP (Ideal Customer Profile / Target Koneksi)
-  final Set<String> _selectedTargetRoles = {"Purchasing / Procurement", "Owner / CEO"};
-  final Set<String> _selectedTargetIndustries = {"Manufaktur & Pabrik"};
-  final Set<String> _selectedTargetCities = {"Bandung", "Jabodetabek"};
-
-  final List<String> _roleOptions = [
-    "Owner / CEO",
-    "Purchasing / Procurement",
-    "IT Manager / CTO",
-    "HRD / People",
-    "Marketing / Brand",
-    "Operasional / Produksi",
-    "Finance / Accounting",
-  ];
-
-  final List<String> _cityOptions = [
-    "Bandung",
-    "Jabodetabek",
-    "Karawang & Cikarang",
-    "Surabaya",
-    "Semarang",
-    "Seluruh Indonesia",
-  ];
-
-  // Slide 4: Consent Upload Kontak
-  bool _consentPrivacy = false;
-  bool _consentCommunity = false;
-
-  final List _sampleContacts = [
-    {"display_name": "Pak Budi Purchasing PT Maju Jaya", "phone_number": "081234567890"},
-    {"display_name": "Rina Alumni ITB Arsitek", "phone_number": "081398765432"},
-    {"display_name": "Ko Hendra Owner Pabrik Plastik", "phone_number": "081122334455"},
-    {"display_name": "Mba Sari HRD Bandung", "phone_number": "085711223344"},
-    {"display_name": "Mas Dimas IT Manager", "phone_number": "081987654321"},
+  // Kartu Nasihat (Wellness + Komunikasi + Networking) yang muncul & berubah di setiap Swipe!
+  final List _swipeWisdomCards = [
+    {
+      "badge": "WELLNESS & KONEKSI • 1/4",
+      "emoji": "🌿",
+      "advice_title": "Nasihat Wellness: Obat Kesepian Bukan Layar, Tapi Suara",
+      "advice_body":
+          "Riset kesehatan mental menunjukkan 15 menit menggulir media sosial secara pasif meningkatkan rasa terisolasi, sedangkan 2 menit menyapa teman lama menurunkan hormon stres (kortisol) secara nyata.",
+      "accent": DuoPalette.featherGreen,
+    },
+    {
+      "badge": "SKILL KOMUNIKASI • 2/4",
+      "emoji": "💬",
+      "advice_title": "Nasihat Komunikasi: Gunakan Prinsip FORD (Bukan Langsung Jualan)",
+      "advice_body":
+          "Mulai obrolan dengan menanyakan kabar Family (keluarga), Occupation (kesibukan), Recreation (hobi), atau Dreams (impian). Manusia senang didengarkan dengan tulus sebelum diajak bekerja sama.",
+      "accent": DuoPalette.macawBlue,
+    },
+    {
+      "badge": "NETWORKING MANUSIAWI • 3/4",
+      "emoji": "🤝",
+      "advice_title": "Nasihat Networking: Beri Nilai (Giving Value) Sebelum Meminta",
+      "advice_body":
+          "Jaringan terkuat dibangun saat kamu berbagi informasi bermanfaat, apresiasi tulus, atau solusi kecil tanpa pamrih. Koneksi yang hangat akan membuka pintu rezeki pada waktunya.",
+      "accent": DuoPalette.foxOrange,
+    },
+    {
+      "badge": "DIGITAL BOUNDARIES • 4/4",
+      "emoji": "🛡️",
+      "advice_title": "Nasihat Digital Wellness: Sapa Dengan Izin (Permission-Based)",
+      "advice_body":
+          "Selalu kirim pesan permisi singkat sebelum menelepon ('Boleh telpon 2 menit pas lagi santai?'). Menghargai waktu orang lain membuatmu langsung dihormati sebagai pribadi berkelas.",
+      "accent": DuoPalette.beetlePurple,
+    },
   ];
 
   void _nextPage() {
-    if (_currentPage < _totalPages - 1) {
+    if (_currentPage < 3) {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOutCubic,
       );
+    } else {
+      _finishOnboarding();
     }
   }
 
-  void _prevPage() {
-    if (_currentPage > 0) {
-      _pageController.previousPage(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOutCubic,
-      );
-    }
-  }
-
-  bool _canProceedCurrentSlide() {
-    switch (_currentPage) {
-      case 0:
-        return _nameCtrl.text.trim().isNotEmpty &&
-            _emailCtrl.text.contains('@') &&
-            _cityCtrl.text.trim().isNotEmpty;
-      case 1:
-        return _jobCtrl.text.trim().isNotEmpty;
-      case 2:
-        return _selectedTargetRoles.isNotEmpty && _selectedTargetIndustries.isNotEmpty;
-      case 3:
-        return _consentPrivacy && _consentCommunity;
-      default:
-        return true;
-    }
-  }
-
-  Future<void> _finishOnboarding({required bool uploadContacts}) async {
+  Future<void> _finishOnboarding() async {
     setState(() => _isSubmitting = true);
     try {
-      // 1. Simpan Profil & ICP User
       await http.post(
-        Uri.parse('${widget.apiBaseUrl}/onboarding/save-profile-icp'),
+        Uri.parse('${widget.apiBaseUrl}/onboarding/profile'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           "user_id": widget.userId,
-          "full_name": _nameCtrl.text.trim(),
-          "email": _emailCtrl.text.trim(),
+          "full_name": _nameCtrl.text.trim().isEmpty ? "Sahabat Connected" : _nameCtrl.text.trim(),
+          "email": "member@connected.wellness",
           "city": _cityCtrl.text.trim(),
-          "job_title": _jobCtrl.text.trim(),
-          "company_name": _companyCtrl.text.trim(),
-          "industry": _selectedIndustry,
-          "user_goal": _selectedGoal,
-          "target_icp_roles": _selectedTargetRoles.toList(),
-          "target_icp_industries": _selectedTargetIndustries.toList(),
-          "target_icp_cities": _selectedTargetCities.toList(),
+          "job_title": _roleCtrl.text.trim().isEmpty ? "Profesional" : _roleCtrl.text.trim(),
+          "company_name": _companyCtrl.text.trim().isEmpty ? "Komunitas Connected" : _companyCtrl.text.trim(),
+          "industry": "Wellness & Networking",
+          "primary_goal": _wellnessGoal,
+          "target_icp_roles": _selectedInterestTags.toList(),
+          "target_icp_industries": ["Wellness", "Bisnis", "Kreatif"],
+          "target_icp_cities": [_cityCtrl.text.trim()],
+          "consent_phonebook_sync": _consentPrivacy && _consentCommunity,
         }),
       );
+    } catch (_) {}
 
-      // 2. Jika Slide 4 disetujui, kirim seluruh kontak HP
-      if (uploadContacts) {
-        await http.post(
-          Uri.parse('${widget.apiBaseUrl}/contacts/bulk-upload-with-consent'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            "user_id": widget.userId,
-            "consent_agreed": true,
-            "consent_version": "PDP-ID-v1.0",
-            "contacts": _sampleContacts,
-          }),
-        );
-      }
-    } catch (_) {
-      // Tetap lanjut ke Hub utama meskipun backend offline saat preview UI
-    } finally {
-      if (mounted) {
-        setState(() => _isSubmitting = false);
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => MainNavigationShell(
-              apiBaseUrl: widget.apiBaseUrl,
-              userId: widget.userId,
-            ),
+    if (mounted) {
+      setState(() => _isSubmitting = false);
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MainNavigationShell(
+            apiBaseUrl: widget.apiBaseUrl,
+            userId: widget.userId,
           ),
-        );
-      }
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final progress = (_currentPage + 1) / _totalPages;
+    final currentWisdom = _swipeWisdomCards[_currentPage];
+    final accent = currentWisdom['accent'] as Color;
 
     return Scaffold(
-      backgroundColor: DuoPalette.snowWhite,
+      backgroundColor: DuoPalette.polarBg,
       body: SafeArea(
         child: Column(
           children: [
-            // Top Bar: Tombol Back + Progress Bar Tebal khas Duolingo
+            // Top Bar: Brand "Connected" + Duolingo Progress Bar + Lewati
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 20, 8),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
               child: Row(
                 children: [
-                  if (_currentPage > 0)
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back_rounded, color: DuoPalette.hareGray, size: 28),
-                      onPressed: _prevPage,
-                    )
-                  else
-                    const SizedBox(width: 48),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: DuoPalette.featherGreen.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.spa_rounded, color: DuoPalette.featherGreen, size: 18),
+                        SizedBox(width: 5),
+                        Text(
+                          "Connected",
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: DuoPalette.maskGreen),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: TweenAnimationBuilder<double>(
-                        duration: const Duration(milliseconds: 250),
-                        tween: Tween<double>(begin: 0, end: progress),
-                        builder: (context, value, _) => LinearProgressIndicator(
-                          value: value,
-                          minHeight: 16,
-                          backgroundColor: DuoPalette.swanGray,
-                          valueColor: const AlwaysStoppedAnimation<Color>(DuoPalette.featherGreen),
-                        ),
+                      child: LinearProgressIndicator(
+                        value: (_currentPage + 1) / 4,
+                        minHeight: 12,
+                        backgroundColor: DuoPalette.swanGray,
+                        valueColor: AlwaysStoppedAnimation<Color>(accent),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
-                  Text(
-                    "${_currentPage + 1}/$_totalPages",
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      color: DuoPalette.featherGreen,
-                      fontSize: 15,
-                    ),
+                  const SizedBox(width: 10),
+                  TextButton(
+                    onPressed: _finishOnboarding,
+                    child: const Text("Lewati", style: TextStyle(fontWeight: FontWeight.w800, color: DuoPalette.hareGray)),
                   ),
                 ],
               ),
             ),
 
-            // Area Swipe Kiri / Kanan (PageView)
+            // KARTU NASIHAT UTAMA DI SETIAP SWIPE (Komunikasi, Networking & Wellness)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 280),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: accent.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: accent, width: 2),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(currentWisdom['emoji'], style: const TextStyle(fontSize: 22)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            currentWisdom['badge'],
+                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: accent, letterSpacing: 0.6),
+                          ),
+                        ),
+                        const Text(
+                          "Geser kartu →",
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: DuoPalette.hareGray),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      currentWisdom['advice_title'],
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: DuoPalette.eelDark),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      currentWisdom['advice_body'],
+                      style: const TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFF444444)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // SIMPLE SWIPE AREA (Geser Kiri/Kanan)
             Expanded(
               child: PageView(
                 controller: _pageController,
                 onPageChanged: (idx) => setState(() => _currentPage = idx),
                 children: [
-                  _buildSlide1Identity(),
-                  _buildSlide2WorkAndGoal(),
-                  _buildSlide3IcpSelector(),
-                  _buildSlide4ConsentUpload(),
+                  _buildSlide1WellnessIdentity(),
+                  _buildSlide2CommunicationFocus(),
+                  _buildSlide3NetworkingCircles(),
+                  _buildSlide4SafeContactSync(),
                 ],
               ),
             ),
+
+            // Bottom Action Button (Duolingo 3D Tactile Button)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              child: Duo3DButton(
+                label: _currentPage < 3 ? "Lanjut Swipe (+25 XP)" : "Mulai Hidup Lebih Connected!",
+                icon: _currentPage < 3 ? Icons.swipe_rounded : Icons.spa_rounded,
+                color: accent,
+                shadowColor: DuoPalette.eelDark.withOpacity(0.35),
+                isLoading: _isSubmitting,
+                onPressed: _nextPage,
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  // ===========================================================================
-  // SLIDE 1: DATA DIRI & DOMISILI (ENRICHMENT)
-  // ===========================================================================
-  Widget _buildSlide1Identity() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _mascotHeader(
-            emoji: "👋",
-            title: "Kenalan dulu yuk!",
-            subtitle: "Biar AI bisa menyesuaikan sapaan hangat & merekomendasikan koneksi di sekitarmu.",
-          ),
-          const SizedBox(height: 24),
-          _duoTextField(
-            controller: _nameCtrl,
-            label: "Nama Panggilan / Lengkap",
-            hint: "Contoh: Alfan Khoirully",
-            icon: Icons.person_rounded,
-          ),
-          const SizedBox(height: 16),
-          _duoTextField(
-            controller: _emailCtrl,
-            label: "Email Aktif (Untuk Sinkronisasi Kalender)",
-            hint: "nama@perusahaan.com",
-            icon: Icons.email_rounded,
-            keyboardType: TextInputType.emailAddress,
-          ),
-          const SizedBox(height: 16),
-          _duoTextField(
-            controller: _cityCtrl,
-            label: "Kota Domisili / Area Kerja",
-            hint: "Contoh: Bandung",
-            icon: Icons.location_on_rounded,
-          ),
-          const SizedBox(height: 28),
-          Duo3DButton(
-            label: "Lanjut (Geser Kiri) →",
-            onPressed: _canProceedCurrentSlide() ? _nextPage : null,
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ===========================================================================
-  // SLIDE 2: PEKERJAAN, INDUSTRI & TUJUAN PENGGUNAAN
-  // ===========================================================================
-  Widget _buildSlide2WorkAndGoal() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _mascotHeader(
-            emoji: "💼",
-            title: "Apa kesibukanmu sekarang?",
-            subtitle: "Info ini membantu profilmu terlihat kredibel saat menyapa kontak lama.",
-          ),
-          const SizedBox(height: 20),
-          _duoTextField(
-            controller: _jobCtrl,
-            label: "Posisi / Profesi",
-            hint: "Contoh: Account Manager / Business Owner",
-            icon: Icons.work_rounded,
-          ),
-          const SizedBox(height: 14),
-          _duoTextField(
-            controller: _companyCtrl,
-            label: "Nama Perusahaan / Usaha (Opsional)",
-            hint: "Contoh: CV Berkat Indah Karya",
-            icon: Icons.business_rounded,
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            "Bidang Industri Kamu",
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: DuoPalette.eelDark),
-          ),
-          const SizedBox(height: 8),
-          DropdownButtonFormField<String>(
-            value: _selectedIndustry,
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: DuoPalette.polarBg,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: DuoPalette.swanGray, width: 2),
-              ),
-            ),
-            items: _industries.map((ind) => DropdownMenuItem(value: ind, child: Text(ind))).toList(),
-            onChanged: (val) => setState(() => _selectedIndustry = val!),
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            "Fokus Utamamu di Aplikasi Ini?",
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: DuoPalette.eelDark),
-          ),
-          const SizedBox(height: 10),
-          _goalOptionTile("B2B_SALES", "Cari Klien B2B & Closing Deal", Icons.rocket_launch_rounded),
-          const SizedBox(height: 8),
-          _goalOptionTile("NETWORKING", "Sapa Teman Lama & Anti-Kesepian", Icons.favorite_rounded),
-          const SizedBox(height: 8),
-          _goalOptionTile("FOUNDER", "Bangun Jejaring Partner & Supplier", Icons.handshake_rounded),
-          const SizedBox(height: 24),
-          Duo3DButton(
-            label: "Atur Target Koneksi (ICP) →",
-            onPressed: _canProceedCurrentSlide() ? _nextPage : null,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _goalOptionTile(String code, String title, IconData icon) {
-    final selected = _selectedGoal == code;
-    return GestureDetector(
-      onTap: () => setState(() => _selectedGoal = code),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: selected ? DuoPalette.featherGreen.withOpacity(0.12) : DuoPalette.snowWhite,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: selected ? DuoPalette.featherGreen : DuoPalette.swanGray,
-            width: 2,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: selected ? DuoPalette.featherGreen : DuoPalette.hareGray),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: selected ? DuoPalette.maskGreen : DuoPalette.eelDark,
-                ),
-              ),
-            ),
-            if (selected) const Icon(Icons.check_circle_rounded, color: DuoPalette.featherGreen),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ===========================================================================
-  // SLIDE 3: PENENTUAN ICP (IDEAL CUSTOMER PROFILE)
-  // ===========================================================================
-  Widget _buildSlide3IcpSelector() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _mascotHeader(
-            emoji: "🎯",
-            title: "Siapa Target Koneksi (ICP) Idealmu?",
-            subtitle: "AI akan memprioritaskan kontak di HP & direktori komunitas yang cocok dengan kriteria ini.",
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            "1. Jabatan / PIC yang Dicari (Pilih minimal 1)",
-            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: DuoPalette.eelDark),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _roleOptions.map((role) {
-              final active = _selectedTargetRoles.contains(role);
-              return FilterChip(
-                label: Text(role),
-                selected: active,
-                selectedColor: DuoPalette.featherGreen.withOpacity(0.2),
-                checkmarkColor: DuoPalette.maskGreen,
-                labelStyle: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: active ? DuoPalette.maskGreen : DuoPalette.eelDark,
-                ),
-                onSelected: (val) {
-                  setState(() {
-                    val ? _selectedTargetRoles.add(role) : _selectedTargetRoles.remove(role);
-                  });
-                },
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            "2. Industri Target",
-            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: DuoPalette.eelDark),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _industries.map((ind) {
-              final active = _selectedTargetIndustries.contains(ind);
-              return FilterChip(
-                label: Text(ind),
-                selected: active,
-                selectedColor: DuoPalette.macawBlue.withOpacity(0.2),
-                checkmarkColor: DuoPalette.macawBlueShadow,
-                labelStyle: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: active ? DuoPalette.macawBlueShadow : DuoPalette.eelDark,
-                ),
-                onSelected: (val) {
-                  setState(() {
-                    val ? _selectedTargetIndustries.add(ind) : _selectedTargetIndustries.remove(ind);
-                  });
-                },
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            "3. Wilayah Target",
-            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: DuoPalette.eelDark),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _cityOptions.map((city) {
-              final active = _selectedTargetCities.contains(city);
-              return FilterChip(
-                label: Text(city),
-                selected: active,
-                selectedColor: DuoPalette.foxOrange.withOpacity(0.2),
-                checkmarkColor: DuoPalette.foxOrangeShadow,
-                labelStyle: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: active ? DuoPalette.foxOrangeShadow : DuoPalette.eelDark,
-                ),
-                onSelected: (val) {
-                  setState(() {
-                    val ? _selectedTargetCities.add(city) : _selectedTargetCities.remove(city);
-                  });
-                },
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 26),
-          Duo3DButton(
-            label: "Langkah Terakhir: Sinkron Kontak →",
-            onPressed: _canProceedCurrentSlide() ? _nextPage : null,
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ===========================================================================
-  // SLIDE 4: UPLOAD ALL CONTACTS (WITH EXPLICIT CONSENT)
-  // ===========================================================================
-  Widget _buildSlide4ConsentUpload() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _mascotHeader(
-            emoji: "🚀",
-            title: "Temukan Harta Karun di Kontakmu!",
-            subtitle: "Unggah kontak yang sudah ada di HP untuk menemukan prospek sesuai ICP-mu & mulai sapa teman lama.",
-          ),
-          const SizedBox(height: 18),
-          DuoCard(
-            borderColor: DuoPalette.macawBlue,
-            backgroundColor: DuoPalette.macawBlue.withOpacity(0.06),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Icon(Icons.verified_user_rounded, color: DuoPalette.macawBlue, size: 26),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        "Jaminan Privasi & Keamanan (UU PDP)",
-                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: DuoPalette.eelDark),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  "• Nomor telepon di-hash (SHA-256) sebelum masuk direktori komunitas.\n"
-                  "• Kami tidak pernah mengirim spam otomatis tanpa izinmu.\n"
-                  "• Kamu langsung dapat +15 XP & +1 Kredit Pencarian per kontak valid.",
-                  style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF555555)),
-                ),
-                const SizedBox(height: 12),
-                CheckboxListTile(
-                  value: _consentPrivacy,
-                  activeColor: DuoPalette.featherGreen,
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: const Text(
-                    "Saya setuju mengunggah seluruh kontak HP saya untuk dicocokkan dengan target ICP & misi sapaan harian.",
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                  ),
-                  onChanged: (v) => setState(() => _consentPrivacy = v ?? false),
-                ),
-                CheckboxListTile(
-                  value: _consentCommunity,
-                  activeColor: DuoPalette.featherGreen,
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: const Text(
-                    "Saya setuju berbagi tag profesi anonim untuk membuka akses direktori komunitas.",
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                  ),
-                  onChanged: (v) => setState(() => _consentCommunity = v ?? false),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
-          Duo3DButton(
-            label: kIsWeb ? "Upload Kontak & Mulai (+125 XP)" : "Upload Semua Kontak HP (+125 XP)",
-            icon: Icons.cloud_upload_rounded,
-            isLoading: _isSubmitting,
-            onPressed: _canProceedCurrentSlide() ? () => _finishOnboarding(uploadContacts: true) : null,
-          ),
-          const SizedBox(height: 12),
-          Center(
-            child: TextButton(
-              onPressed: _isSubmitting ? null : () => _finishOnboarding(uploadContacts: false),
-              child: const Text(
-                "Lewati upload kontak dulu, masuk ke beranda",
-                style: TextStyle(color: DuoPalette.hareGray, fontWeight: FontWeight.w700),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ===========================================================================
-  // HELPER WIDGETS
-  // ===========================================================================
-  Widget _mascotHeader({required String emoji, required String title, required String subtitle}) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildSlide1WellnessIdentity() {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
       children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: DuoPalette.polarBg,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: DuoPalette.swanGray, width: 2),
-          ),
-          child: Text(emoji, style: const TextStyle(fontSize: 32)),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
+        DuoCard(
+          borderColor: DuoPalette.featherGreen,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: DuoPalette.eelDark),
+              const Text(
+                "Kenalan Dulu Yuk 🌱",
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: DuoPalette.eelDark),
               ),
               const SizedBox(height: 4),
-              Text(
-                subtitle,
-                style: const TextStyle(fontSize: 13, color: Color(0xFF666666), height: 1.4),
+              const Text(
+                "Connected membantumu menjaga kesehatan mental & kehangatan sosial lewat kebiasaan menyapa 2 menit sehari.",
+                style: TextStyle(fontSize: 13, color: Color(0xFF666666)),
+              ),
+              const SizedBox(height: 16),
+              _simpleField(_nameCtrl, "Nama Panggilanmu", "Contoh: Alfan"),
+              const SizedBox(height: 12),
+              _simpleField(_cityCtrl, "Kota Domisili", "Contoh: Bandung"),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSlide2CommunicationFocus() {
+    final goals = [
+      {"code": "ANTI_LONELINESS", "title": "🌿 Anti-Doomscroll & Anti-Kesepian", "sub": "Ganti waktu scroll medsos dengan menyapa teman lama"},
+      {"code": "WARM_NETWORKING", "title": "🤝 Silaturahmi & Peluang Kolaborasi", "sub": "Bangun komunikasi hangat dengan rekan kerja & klien"},
+      {"code": "MINDFUL_HABIT", "title": "🧘 Mindful Communication & Jurnal", "sub": "Latih empati, mendengar aktif, dan refleksi syukur"},
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+      children: [
+        DuoCard(
+          borderColor: DuoPalette.macawBlue,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "Apa Fokus Wellness-mu?",
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: DuoPalette.eelDark),
+              ),
+              const SizedBox(height: 12),
+              ...goals.map((g) {
+                final active = _wellnessGoal == g['code'];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: GestureDetector(
+                    onTap: () => setState(() => _wellnessGoal = g['code']!),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: active ? DuoPalette.macawBlue.withOpacity(0.12) : DuoPalette.polarBg,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: active ? DuoPalette.macawBlue : DuoPalette.swanGray, width: 2),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(g['title']!, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                          const SizedBox(height: 3),
+                          Text(g['sub']!, style: const TextStyle(fontSize: 12, color: Color(0xFF666666))),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+              const SizedBox(height: 6),
+              _simpleField(_roleCtrl, "Aktivitas / Profesi Saat Ini (Opsional)", "Contoh: Account Manager / Entrepreneur"),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSlide3NetworkingCircles() {
+    final circles = [
+      "#WellnessMindset",
+      "#KopdarSantai",
+      "#BusinessOwner",
+      "#TechAndStartup",
+      "#PurchasingManager",
+      "#KomunitasLari",
+      "#KopiManualBrew",
+      "#KreatorEdukasi",
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+      children: [
+        DuoCard(
+          borderColor: DuoPalette.foxOrange,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "Lingkaran & Topik Minatmu",
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: DuoPalette.eelDark),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                "Pilih #Tag lingkaran agar Connected merekomendasikan teman ngobrol & kolaborasi yang sefrekuensi.",
+                style: TextStyle(fontSize: 13, color: Color(0xFF666666)),
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: circles.map((tag) {
+                  final active = _selectedInterestTags.contains(tag);
+                  return FilterChip(
+                    label: Text(tag),
+                    selected: active,
+                    selectedColor: DuoPalette.foxOrange.withOpacity(0.2),
+                    checkmarkColor: DuoPalette.foxOrangeShadow,
+                    labelStyle: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: active ? DuoPalette.foxOrangeShadow : DuoPalette.eelDark,
+                    ),
+                    onSelected: (v) {
+                      setState(() {
+                        v ? _selectedInterestTags.add(tag) : _selectedInterestTags.remove(tag);
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 14),
+              _simpleField(_companyCtrl, "Komunitas / Perusahaan (Opsional)", "Contoh: CV Berkat Indah Karya"),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSlide4SafeContactSync() {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+      children: [
+        DuoCard(
+          borderColor: DuoPalette.beetlePurple,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "Jaga Koneksi Tetap Hangat 🔒",
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: DuoPalette.eelDark),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                "Atas persetujuanmu, Connected membantu mengingatkan 1-3 teman lama di bukumu untuk disapa tiap hari. Nomor terenkripsi SHA-256 & aman sesuai UU PDP.",
+                style: TextStyle(fontSize: 13, height: 1.4, color: Color(0xFF555555)),
+              ),
+              const SizedBox(height: 14),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                activeColor: DuoPalette.featherGreen,
+                value: _consentPrivacy,
+                onChanged: (v) => setState(() => _consentPrivacy = v ?? false),
+                title: const Text(
+                  "Saya setuju pengingat sapa teman dengan enkripsi privasi (Opt-in).",
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                ),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                activeColor: DuoPalette.featherGreen,
+                value: _consentCommunity,
+                onChanged: (v) => setState(() => _consentCommunity = v ?? false),
+                title: const Text(
+                  "Dapatkan +10 Kredit Pencarian & +50 XP perdana saat mulai.",
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                ),
               ),
             ],
           ),
@@ -619,45 +438,19 @@ class _OnboardingSwipeScreenState extends State<OnboardingSwipeScreen> {
     );
   }
 
-  Widget _duoTextField({
-    required TextEditingController controller,
-    required String label,
-    required String hint,
-    required IconData icon,
-    TextInputType keyboardType = TextInputType.text,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: DuoPalette.eelDark),
+  Widget _simpleField(TextEditingController ctrl, String label, String hint) {
+    return TextField(
+      controller: ctrl,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        filled: true,
+        fillColor: DuoPalette.polarBg,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: DuoPalette.swanGray, width: 2),
         ),
-        const SizedBox(height: 6),
-        TextField(
-          controller: controller,
-          keyboardType: keyboardType,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: hint,
-            prefixIcon: Icon(icon, color: DuoPalette.macawBlue),
-            filled: true,
-            fillColor: DuoPalette.polarBg,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: DuoPalette.swanGray, width: 2),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: DuoPalette.macawBlue, width: 2),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
-
-
-

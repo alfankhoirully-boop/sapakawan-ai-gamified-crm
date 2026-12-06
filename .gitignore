@@ -3,10 +3,14 @@
 *.jks
 *.keystore
 key.properties
-*.json
+firebase-credentials.json
+google-services.json
+GoogleService-Info.plist
 __pycache__/
 .venv/
+venv/
 *.db
+*.sqlite3
 .dart_tool/
 build/
 _backup_*/

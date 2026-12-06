@@ -12,10 +12,12 @@ class HumanConnectCrmApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'SapaKawan • AI Networking & Sales CRM',
+      title: 'Connected — Social & Mental Wellness',
       debugShowCheckedModeBanner: false,
       theme: DuoPalette.buildTheme(),
       home: const OnboardingSwipeScreen(),
     );
   }
 }
+
+
