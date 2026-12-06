@@ -20,17 +20,29 @@ class DailyQuestsAndJournalScreen extends StatefulWidget {
 class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  int _totalXp = 310;
+  int _totalXp = 350;
 
   // Target Harian (Bisa diedit user)
   int _targetCalls = 5;
   int _targetWa = 15;
   int _targetMeetings = 2;
 
-  // Realisasi Aktivitas Hari Ini (Sinkron otomatis dengan Quest + bisa disesuaikan di Jurnal)
+  // Realisasi Aktivitas Hari Ini
   int _actualCalls = 2;
   int _actualWa = 6;
   int _actualMeetings = 1;
+
+  // Jadwal Konten Giving Value (IG, TikTok, LinkedIn, X, Threads, Shorts)
+  final List _contentSchedules = [
+    {
+      "date": "2026-12-07",
+      "time": "12:00 WIB",
+      "platforms": ["LinkedIn", "Threads", "X"],
+      "pillar": "Edukasi Industri",
+      "hook": "3 Kesalahan Umum Memilih Label Barcode untuk Gudang Dingin (Cold Storage)",
+      "xp": 60,
+    }
+  ];
 
   // Riwayat hasil Canvasing & Data Enrichment lapangan
   final List _canvasingHistory = [
@@ -43,8 +55,20 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
     }
   ];
 
-  // 8 Daily Quests Omnichannel + Lapangan
+  // 9 Daily Quests (Giving Value Content + Omnichannel + Canvasing)
   final List _quests = [
+    {
+      "code": "CONTENT_VALUE",
+      "title": "Giving Value: Post & Jadwalkan Konten",
+      "subtitle": "IG, TikTok, LinkedIn, X, Threads & Shorts (+40~90 XP)",
+      "icon": Icons.calendar_month_rounded,
+      "color": const Color(0xFF0984E3),
+      "shadow": const Color(0xFF0652DD),
+      "done": 0,
+      "target": 2,
+      "xp": 40,
+      "template": "Bagikan tips praktis, studi kasus lapangan, atau insight industri tanpa hard-selling."
+    },
     {
       "code": "WA_SAPA",
       "title": "Sapa Teman Lama di WhatsApp",
@@ -67,7 +91,7 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
       "done": 1,
       "target": 3,
       "xp": 35,
-      "template": "Fase 1: Tanya kabar & kesibukan.\nFase 2: Dengarkan situasi operasional/kerja mereka tanpa memotong dengan brosur."
+      "template": "Fase 1: Tanya kabar & kesibukan (FORD).\nFase 2: Dengarkan situasi kerja mereka tanpa memotong dengan brosur."
     },
     {
       "code": "CANVASING",
@@ -79,7 +103,7 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
       "done": 1,
       "target": 2,
       "xp": 60,
-      "template": "Kunjungi lokasi target, observasi operasional, sapa resepsionis/security dengan ramah, dan lengkapi data PIC untuk bonus XP enrichment."
+      "template": "Kunjungi lokasi target, observasi operasional, sapa resepsionis/security dengan ramah, dan lengkapi data PIC."
     },
     {
       "code": "LI_GREET",
@@ -103,7 +127,7 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
       "done": 2,
       "target": 5,
       "xp": 15,
-      "template": "Halo [Nama], salam kenal! Saya juga aktif di ekosistem [Industri]. Senang bisa terhubung dan saling bertukar insight di sini."
+      "template": "Halo [Nama], salam kenal! Saya juga aktif di ekosistem [Industri]. Senang bisa terhubung dan saling bertukar insight."
     },
     {
       "code": "IG_DM",
@@ -156,8 +180,8 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
       "date": "Kemarin • 20:45 WIB",
       "mood": "ENERGIZED",
       "stats": "Call: 5/5 • WA: 16/15 • Ketemu: 2/2",
-      "wins": "Berhasil ngobrol santai 5 menit sama Pak Budi & dapat kartu nama Purchasing saat canvasing.",
-      "tomorrow": "Follow up penawaran & kirim 5 LinkedIn connect."
+      "wins": "Posting edukasi di LinkedIn & Threads mengundang 2 komentar dari manajer operasional.",
+      "tomorrow": "Jadwalkan konten Shorts/TikTok jam 12.00 & canvasing 2 pabrik."
     }
   ];
 
@@ -175,6 +199,251 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
     _gratitudeCtrl.dispose();
     _tomorrowCtrl.dispose();
     super.dispose();
+  }
+
+  // ===========================================================================
+  // MODAL KHUSUS: GIVING VALUE CONTENT & CONTENT CALENDAR SCHEDULER
+  // ===========================================================================
+  void _openGivingValueContentModal(int questIndex) {
+    final List allPlatforms = [
+      "Instagram",
+      "TikTok",
+      "LinkedIn",
+      "X",
+      "Threads",
+      "YouTube Shorts"
+    ];
+    final Set selectedPlatforms = {"Instagram", "TikTok", "YouTube Shorts"};
+    String selectedPillar = "Tips & Edukasi Praktis";
+    final hookCtrl = TextEditingController();
+    final valuePointsCtrl = TextEditingController();
+    DateTime pickedDate = DateTime.now().add(const Duration(days: 1));
+    TimeOfDay pickedTime = const TimeOfDay(hour: 12, minute: 0);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) {
+          final xpPreview = 40 + ((selectedPlatforms.isEmpty ? 0 : selectedPlatforms.length - 1) * 10);
+          final dateStr = "${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')}";
+          final timeStr = "${pickedTime.hour.toString().padLeft(2, '0')}:${pickedTime.minute.toString().padLeft(2, '0')} WIB";
+
+          return Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+            child: Container(
+              height: MediaQuery.of(ctx).size.height * 0.88,
+              padding: const EdgeInsets.fromLTRB(22, 16, 22, 24),
+              decoration: const BoxDecoration(
+                color: DuoPalette.snowWhite,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 5,
+                    decoration: BoxDecoration(color: DuoPalette.swanGray, borderRadius: BorderRadius.circular(10)),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          "Giving Value Content & Jadwal Kalender",
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: DuoPalette.eelDark),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0984E3).withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          "+$xpPreview XP",
+                          style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF0984E3)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    "Bagikan nilai/edukasi di media sosial agar jaringan percaya sebelum bertransaksi (+10 XP tiap platform tambahan).",
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF666666)),
+                  ),
+                  const SizedBox(height: 14),
+                  Expanded(
+                    child: ListView(
+                      children: [
+                        const Text(
+                          "1. Pilih Kanal Publikasi (IG, TikTok, LinkedIn, X, Threads, Shorts)",
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: allPlatforms.map((p) {
+                            final active = selectedPlatforms.contains(p);
+                            return FilterChip(
+                              label: Text(p),
+                              selected: active,
+                              selectedColor: const Color(0xFF0984E3).withOpacity(0.2),
+                              checkmarkColor: const Color(0xFF0652DD),
+                              labelStyle: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: active ? const Color(0xFF0652DD) : DuoPalette.eelDark,
+                              ),
+                              onSelected: (val) {
+                                setModalState(() {
+                                  val ? selectedPlatforms.add(p) : selectedPlatforms.remove(p);
+                                });
+                              },
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 14),
+                        DropdownButtonFormField<String>(
+                          value: selectedPillar,
+                          decoration: InputDecoration(
+                            labelText: "Pilar Konten Giving Value",
+                            filled: true,
+                            fillColor: DuoPalette.polarBg,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                          items: [
+                            "Tips & Edukasi Praktis",
+                            "Studi Kasus / Pengalaman Lapangan",
+                            "Behind The Scene Kerja / Bisnis",
+                            "Bedah Masalah Industri & Solusinya",
+                            "Rekomendasi Tools & Buku"
+                          ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+                          onChanged: (v) => setModalState(() => selectedPillar = v!),
+                        ),
+                        const SizedBox(height: 12),
+                        _modalInput(
+                          hookCtrl,
+                          "Judul / Hook Konten (3 Detik Pertama) *",
+                          "Contoh: Cara hemat 30% biaya operasional gudang tanpa ganti mesin...",
+                          onChanged: (_) => setModalState(() {}),
+                        ),
+                        const SizedBox(height: 12),
+                        _modalInput(
+                          valuePointsCtrl,
+                          "Poin Utama / Script Singkat Giving Value",
+                          "Tuliskan 3 poin edukasi yang akan dibagikan ke audiens...",
+                          maxLines: 3,
+                          onChanged: (_) => setModalState(() {}),
+                        ),
+                        const SizedBox(height: 14),
+                        const Text(
+                          "2. Jadwalkan di Kalender Konten",
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                icon: const Icon(Icons.event_rounded, color: Color(0xFF0984E3)),
+                                label: Text(dateStr, style: const TextStyle(fontWeight: FontWeight.w800)),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                ),
+                                onPressed: () async {
+                                  final d = await showDatePicker(
+                                    context: context,
+                                    initialDate: pickedDate,
+                                    firstDate: DateTime.now().subtract(const Duration(days: 1)),
+                                    lastDate: DateTime.now().add(const Duration(days: 365)),
+                                  );
+                                  if (d != null) setModalState(() => pickedDate = d);
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                icon: const Icon(Icons.access_time_rounded, color: DuoPalette.foxOrange),
+                                label: Text(timeStr, style: const TextStyle(fontWeight: FontWeight.w800)),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                ),
+                                onPressed: () async {
+                                  final t = await showTimePicker(context: context, initialTime: pickedTime);
+                                  if (t != null) setModalState(() => pickedTime = t);
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Duo3DButton(
+                    label: "Jadwalkan Konten (+$xpPreview XP)",
+                    icon: Icons.event_available_rounded,
+                    color: const Color(0xFF0984E3),
+                    shadowColor: const Color(0xFF0652DD),
+                    onPressed: (hookCtrl.text.trim().isEmpty || selectedPlatforms.isEmpty)
+                        ? null
+                        : () async {
+                            Navigator.pop(ctx);
+                            final platformsList = selectedPlatforms.toList();
+                            setState(() {
+                              _quests[questIndex]['done'] = (_quests[questIndex]['done'] as int) + 1;
+                              _totalXp += xpPreview;
+                              _contentSchedules.insert(0, {
+                                "date": dateStr,
+                                "time": timeStr,
+                                "platforms": platformsList,
+                                "pillar": selectedPillar,
+                                "hook": hookCtrl.text.trim(),
+                                "xp": xpPreview,
+                              });
+                            });
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                backgroundColor: const Color(0xFF0984E3),
+                                behavior: SnackBarBehavior.floating,
+                                content: Text(
+                                  "Konten dijadwalkan untuk $dateStr ($timeStr) di ${platformsList.length} platform! +$xpPreview XP",
+                                  style: const TextStyle(fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                            );
+
+                            try {
+                              await http.post(
+                                Uri.parse('${widget.apiBaseUrl}/quests/content-calendar'),
+                                headers: {'Content-Type': 'application/json'},
+                                body: jsonEncode({
+                                  "user_id": widget.userId,
+                                  "platforms": platformsList,
+                                  "content_pillar": selectedPillar,
+                                  "hook_title": hookCtrl.text.trim(),
+                                  "key_value_points": valuePointsCtrl.text.trim(),
+                                  "scheduled_date": dateStr,
+                                  "scheduled_time": timeStr,
+                                }),
+                              );
+                            } catch (_) {}
+                          },
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   // ===========================================================================
@@ -196,7 +465,6 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setModalState) {
-          // Hitung estimasi XP real-time berdasarkan kelengkapan data enrichment
           int previewXp = 60;
           if (picNameCtrl.text.trim().isNotEmpty) previewXp += 15;
           if (picRoleCtrl.text.trim().isNotEmpty) previewXp += 10;
@@ -243,11 +511,6 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
                       ),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    "Lengkapi data PIC & hasil observasi lapangan untuk membuka bonus XP enrichment.",
-                    style: TextStyle(fontSize: 12.5, color: Color(0xFF666666)),
-                  ),
                   const SizedBox(height: 14),
                   Expanded(
                     child: ListView(
@@ -269,12 +532,7 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
                               .toList(),
                           onChanged: (v) => setModalState(() => selectedIndustry = v!),
                         ),
-                        const SizedBox(height: 14),
-                        const Text(
-                          "DATA ENRICHMENT PIC (OPSIONAL TAPI BONUS XP BESAR)",
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: DuoPalette.macawBlue),
-                        ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 12),
                         _modalInput(picNameCtrl, "Nama PIC (+15 XP)", "Contoh: Ibu Ratna", onChanged: (_) => setModalState(() {})),
                         const SizedBox(height: 10),
                         _modalInput(picRoleCtrl, "Jabatan PIC (+10 XP)", "Contoh: Purchasing / Kepala Gudang", onChanged: (_) => setModalState(() {})),
@@ -283,7 +541,7 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
                         const SizedBox(height: 10),
                         _modalInput(picEmailCtrl, "Email PIC (+20 XP)", "Contoh: ratna@perusahaan.co.id", keyboard: TextInputType.emailAddress, onChanged: (_) => setModalState(() {})),
                         const SizedBox(height: 10),
-                        _modalInput(notesCtrl, "Hasil Observasi & Kebutuhan Lapangan (+15 XP)", "Contoh: Pakai printer barcode Zebra, butuh label ukuran 100x50mm...", maxLines: 3, onChanged: (_) => setModalState(() {})),
+                        _modalInput(notesCtrl, "Hasil Observasi & Kebutuhan Lapangan (+15 XP)", "Contoh: Pakai printer barcode Zebra...", maxLines: 3, onChanged: (_) => setModalState(() {})),
                       ],
                     ),
                   ),
@@ -364,9 +622,6 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
     );
   }
 
-  // ===========================================================================
-  // MODAL ATUR TARGET HARIAN (CALL, WA, KETEMU LANGSUNG)
-  // ===========================================================================
   void _openEditDailyTargetsDialog() {
     int tempCall = _targetCalls;
     int tempWa = _targetWa;
@@ -444,6 +699,10 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
 
   Future<void> _logQuestStep(int index) async {
     final q = _quests[index];
+    if (q['code'] == 'CONTENT_VALUE') {
+      _openGivingValueContentModal(index);
+      return;
+    }
     if (q['code'] == 'CANVASING') {
       _openCanvasingEnrichmentModal(index);
       return;
@@ -457,7 +716,6 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
       if (q['done'] == q['target']) gained += 30;
       _totalXp += gained;
 
-      // Sinkronkan counter jurnal otomatis
       if (q['code'] == 'WA_SAPA') _actualWa += 1;
       if (q['code'] == 'CALL_WARM') _actualCalls += 1;
     });
@@ -542,12 +800,9 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
 
   @override
   Widget build(BuildContext context) {
-    final totalDone = _quests.fold<int>(0, (sum, q) => sum + (q['done'] as int));
-    final totalTarget = _quests.fold<int>(0, (sum, q) => sum + (q['target'] as int));
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Misi Lapangan & Jurnal"),
+        title: const Text("Quests, Konten & Jurnal"),
         actions: [
           IconButton(
             tooltip: "Atur Target Harian",
@@ -578,7 +833,7 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
           unselectedLabelColor: DuoPalette.hareGray,
           labelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
           tabs: const [
-            Tab(icon: Icon(Icons.flag_rounded), text: "Quests & Canvasing"),
+            Tab(icon: Icon(Icons.flag_rounded), text: "Quests & Kalender"),
             Tab(icon: Icon(Icons.auto_stories_rounded), text: "Jurnal & Target"),
           ],
         ),
@@ -586,14 +841,14 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
       body: TabBarView(
         controller: _tabController,
         children: [
-          _buildQuestsTab(totalDone, totalTarget),
+          _buildQuestsTab(),
           _buildJournalTab(),
         ],
       ),
     );
   }
 
-  Widget _buildQuestsTab(int totalDone, int totalTarget) {
+  Widget _buildQuestsTab() {
     return ListView(
       padding: const EdgeInsets.all(18),
       children: [
@@ -635,18 +890,31 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
         ),
         const SizedBox(height: 16),
 
-        // Daftar 8 Quests
+        // Daftar 9 Quests
         ...List.generate(_quests.length, (i) {
           final q = _quests[i];
           final done = q['done'] as int;
           final target = q['target'] as int;
           final finished = done >= target;
+          final isContent = q['code'] == 'CONTENT_VALUE';
           final isCanvasing = q['code'] == 'CANVASING';
+
+          String buttonText = finished ? "Target Tercapai!" : "+1 Selesai (+${q['xp']} XP)";
+          IconData buttonIcon = Icons.check_rounded;
+          if (isContent) {
+            buttonText = "Buat & Jadwalkan Konten (+40~90 XP)";
+            buttonIcon = Icons.edit_calendar_rounded;
+          } else if (isCanvasing) {
+            buttonText = "Input Survey & Data Enrichment (+60~145 XP)";
+            buttonIcon = Icons.add_location_alt_rounded;
+          }
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: DuoCard(
-              borderColor: isCanvasing ? DuoPalette.cardinalRed : (finished ? DuoPalette.beeYellow : DuoPalette.swanGray),
+              borderColor: isContent
+                  ? const Color(0xFF0984E3)
+                  : (isCanvasing ? DuoPalette.cardinalRed : (finished ? DuoPalette.beeYellow : DuoPalette.swanGray)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -693,13 +961,11 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
                   ),
                   const SizedBox(height: 12),
                   Duo3DButton(
-                    label: isCanvasing
-                        ? "Input Survey & Data Enrichment (+60~145 XP)"
-                        : (finished ? "Target Tercapai!" : "+1 Selesai (+${q['xp']} XP)"),
-                    icon: isCanvasing ? Icons.add_location_alt_rounded : Icons.check_rounded,
-                    color: finished && !isCanvasing ? DuoPalette.beeYellow : (q['color'] as Color),
-                    shadowColor: finished && !isCanvasing ? DuoPalette.foxOrangeShadow : (q['shadow'] as Color),
-                    onPressed: finished && !isCanvasing ? null : () => _logQuestStep(i),
+                    label: buttonText,
+                    icon: buttonIcon,
+                    color: (finished && !isContent && !isCanvasing) ? DuoPalette.beeYellow : (q['color'] as Color),
+                    shadowColor: (finished && !isContent && !isCanvasing) ? DuoPalette.foxOrangeShadow : (q['shadow'] as Color),
+                    onPressed: (finished && !isContent && !isCanvasing) ? null : () => _logQuestStep(i),
                   ),
                 ],
               ),
@@ -707,7 +973,65 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
           );
         }),
 
-        // Log Hasil Canvasing & Data Enrichment Hari Ini
+        // Jadwal Kalender Konten Giving Value
+        if (_contentSchedules.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          const Text(
+            "Kalender Konten Giving Value",
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: DuoPalette.eelDark),
+          ),
+          const SizedBox(height: 10),
+          ..._contentSchedules.map(
+            (c) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: DuoCard(
+                borderColor: const Color(0xFF0984E3),
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          "📅 ${c['date']} • ${c['time']}",
+                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: Color(0xFF0984E3)),
+                        ),
+                        Text(
+                          "+${c['xp']} XP",
+                          style: const TextStyle(fontWeight: FontWeight.w900, color: DuoPalette.featherGreen),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      c['hook'] ?? '',
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: DuoPalette.eelDark),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: (c['platforms'] as List)
+                          .map((p) => Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: DuoPalette.polarBg,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: DuoPalette.swanGray),
+                                ),
+                                child: Text(p.toString(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                              ))
+                          .toList(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+
+        // Log Hasil Canvasing & Data Enrichment
         if (_canvasingHistory.isNotEmpty) ...[
           const SizedBox(height: 8),
           const Text(
@@ -785,7 +1109,6 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
     return ListView(
       padding: const EdgeInsets.all(18),
       children: [
-        // Card Rekap Angka Aktivitas Hari Ini (Call, WA, Ketemu Orang)
         DuoCard(
           borderColor: DuoPalette.featherGreen,
           child: Column(
@@ -804,11 +1127,7 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
                   ),
                 ],
               ),
-              const Text(
-                "Sesuaikan jumlah orang yang berhasil kamu hubungi & temui hari ini:",
-                style: TextStyle(fontSize: 12.5, color: Color(0xFF666666)),
-              ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               _activityCounterRow(
                 "Berhasil Call Orang",
                 _actualCalls,
@@ -839,8 +1158,6 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
           ),
         ),
         const SizedBox(height: 16),
-
-        // Form Refleksi Harian
         DuoCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -884,14 +1201,14 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
               const SizedBox(height: 16),
               _journalInput(
                 controller: _winsCtrl,
-                label: "1. Siapa orang paling berkesan yang kamu ajak bicara / temui hari ini?",
-                hint: "Catat nama & poin obrolan penting mereka...",
+                label: "1. Siapa orang paling berkesan yang kamu ajak bicara / interaksi hari ini?",
+                hint: "Catat nama, komentar konten, atau poin obrolan penting mereka...",
               ),
               const SizedBox(height: 12),
               _journalInput(
                 controller: _challengeCtrl,
-                label: "2. Kendala di lapangan / telepon hari ini?",
-                hint: "Misal: PIC sedang rapat luar kota, dijadwalkan ulang Kamis...",
+                label: "2. Kendala di lapangan / pembuatan konten hari ini?",
+                hint: "Misal: Butuh stok video B-roll produk saat kunjungan gudang...",
               ),
               const SizedBox(height: 12),
               _journalInput(
@@ -902,8 +1219,8 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
               const SizedBox(height: 12),
               _journalInput(
                 controller: _tomorrowCtrl,
-                label: "4. Target orang yang akan dihubungi / dikunjungi besok?",
-                hint: "Misal: Follow up 3 penawaran & canvasing area Cihampelas/Cimahi...",
+                label: "4. Target orang / jadwal konten untuk besok?",
+                hint: "Misal: Tayang Shorts jam 12.00 & follow up 3 penawaran...",
               ),
               const SizedBox(height: 18),
               Duo3DButton(
@@ -1034,5 +1351,3 @@ class _DailyQuestsAndJournalScreenState extends State<DailyQuestsAndJournalScree
     );
   }
 }
-
-

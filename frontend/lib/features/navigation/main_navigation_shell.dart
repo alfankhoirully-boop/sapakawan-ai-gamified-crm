@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/duo_theme.dart';
 import '../consent_sync/duo_gamified_hub_screen.dart';
 import '../quests/daily_quests_and_journal_screen.dart';
+import '../scripts/script_suggester_screen.dart';
 import '../onboarding/onboarding_swipe_screen.dart';
 
 class MainNavigationShell extends StatefulWidget {
@@ -26,6 +27,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     final pages = [
       DuoGamifiedHubScreen(apiBaseUrl: widget.apiBaseUrl, userId: widget.userId),
       DailyQuestsAndJournalScreen(apiBaseUrl: widget.apiBaseUrl, userId: widget.userId),
+      ScriptSuggesterScreen(apiBaseUrl: widget.apiBaseUrl),
       _QuickSettingsAndOnboardingLauncher(apiBaseUrl: widget.apiBaseUrl, userId: widget.userId),
     ];
 
@@ -47,12 +49,17 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
               selectedIcon: Icon(Icons.home_rounded, color: DuoPalette.featherGreen),
-              label: 'Beranda & Sync',
+              label: 'Beranda',
             ),
             NavigationDestination(
               icon: Icon(Icons.flag_outlined),
               selectedIcon: Icon(Icons.flag_rounded, color: DuoPalette.foxOrange),
-              label: 'Quests & Jurnal',
+              label: 'Quests',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.auto_awesome_outlined),
+              selectedIcon: Icon(Icons.auto_awesome_rounded, color: DuoPalette.beetlePurple),
+              label: 'Script AI',
             ),
             NavigationDestination(
               icon: Icon(Icons.person_outline_rounded),

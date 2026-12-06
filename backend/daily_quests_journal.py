@@ -1,16 +1,26 @@
 from fastapi import APIRouter
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
 import re
 
-router = APIRouter(prefix="/quests", tags=["Daily Quests, Canvasing Enrichment & Journaling"])
+router = APIRouter(prefix="/quests", tags=["Daily Quests, Giving Value Content & Journaling"])
 
 class QuestProgressUpdate(BaseModel):
     user_id: str
     quest_code: str
     increment: int = 1
     note: Optional[str] = None
+
+class ContentSchedulePayload(BaseModel):
+    user_id: str
+    platforms: List[str]          # ["Instagram", "TikTok", "LinkedIn", "X", "Threads", "YouTube Shorts"]
+    content_pillar: str           # Misal: "Edukasi Industri", "Behind The Scene", "Studi Kasus Klien"
+    hook_title: str
+    key_value_points: str
+    scheduled_date: str           # Format YYYY-MM-DD
+    scheduled_time: str           # Format HH:MM (WIB)
+    status: str = "SCHEDULED"     # SCHEDULED / PUBLISHED
 
 class CanvasingEnrichmentPayload(BaseModel):
     user_id: str
@@ -32,21 +42,26 @@ class DailyTargetConfig(BaseModel):
 class DailyJournalEntry(BaseModel):
     user_id: str
     mood: str
-    # Metrik aktivitas aktual hari ini
     calls_completed: int = 0
     wa_sent_or_replied: int = 0
     meetings_completed: int = 0
-    # Target harian user
     target_calls: int = 5
     target_wa: int = 15
     target_meetings: int = 2
-    # Refleksi teks
     wins_today: str
     challenges_today: str = ""
     gratitude_or_lesson: str = ""
     tomorrow_top_priority: str = ""
 
 QUEST_DEFINITIONS = [
+    {
+        "code": "CONTENT_VALUE",
+        "title": "Giving Value: Post & Jadwalkan Konten",
+        "channel": "IG • TikTok • LinkedIn • X • Threads • Shorts",
+        "target": 2,
+        "xp_per_action": 40,
+        "script_hint": "Bagikan 1 insight/tips industri tanpa hard-selling agar koneksi datang menghampiri."
+    },
     {
         "code": "WA_SAPA",
         "title": "Sapa Teman Lama di WhatsApp",
@@ -62,6 +77,14 @@ QUEST_DEFINITIONS = [
         "target": 3,
         "xp_per_action": 35,
         "script_hint": "Tanyakan kabar pekerjaan & kondisi operasional mereka dengan empati."
+    },
+    {
+        "code": "CANVASING",
+        "title": "Canvasing Lapangan & Data Enrichment",
+        "channel": "Offline Visit",
+        "target": 2,
+        "xp_per_action": 60,
+        "script_hint": "Survey lokasi, catat PIC, WA, dan kebutuhan operasional (+Bonus XP Enrichment)."
     },
     {
         "code": "LI_GREET",
@@ -102,33 +125,27 @@ QUEST_DEFINITIONS = [
         "target": 5,
         "xp_per_action": 25,
         "script_hint": "Fokus 1 masalah spesifik industri mereka + ajakan diskusi 10 menit."
-    },
-    {
-        "code": "CANVASING",
-        "title": "Canvasing Lapangan & Data Enrichment",
-        "channel": "Offline Visit",
-        "target": 2,
-        "xp_per_action": 60,
-        "script_hint": "Survey lokasi, catat PIC, WA, dan kebutuhan operasional (+Bonus XP Enrichment)."
     }
 ]
 
 USER_QUEST_STATE = {}
 USER_TARGETS = {}
+CONTENT_CALENDAR_LOGS = []
 CANVASING_LOGS = []
 USER_JOURNALS = []
 
 @router.get("/daily/{user_id}")
 def get_daily_quests(user_id: str):
     user_progress = USER_QUEST_STATE.setdefault(user_id, {
+        "CONTENT_VALUE": 0,
         "WA_SAPA": 2,
         "CALL_WARM": 1,
+        "CANVASING": 0,
         "LI_GREET": 0,
         "LI_CONNECT": 2,
         "IG_DM": 0,
         "TIKTOK_DM": 0,
         "COLD_EMAIL": 1,
-        "CANVASING": 0,
     })
     targets = USER_TARGETS.setdefault(user_id, {
         "target_calls": 5,
@@ -178,9 +195,34 @@ def complete_quest_step(payload: QuestProgressUpdate):
         "xp_earned": xp_earned
     }
 
+@router.post("/content-calendar")
+def schedule_giving_value_content(payload: ContentSchedulePayload):
+    # Base +40 XP + 10 XP per platform tambahan (multi-channel repurposing bonus)
+    platform_count = max(1, len(payload.platforms))
+    xp_earned = 40 + ((platform_count - 1) * 10)
+
+    user_progress = USER_QUEST_STATE.setdefault(payload.user_id, {})
+    user_progress["CONTENT_VALUE"] = user_progress.get("CONTENT_VALUE", 0) + 1
+
+    record = payload.model_dump()
+    record["xp_earned"] = xp_earned
+    record["created_at"] = datetime.utcnow().isoformat()
+    CONTENT_CALENDAR_LOGS.insert(0, record)
+
+    return {
+        "status": "SUCCESS",
+        "message": f"Konten Giving Value dijadwalkan di {platform_count} platform! +{xp_earned} XP.",
+        "xp_earned": xp_earned,
+        "schedule": record
+    }
+
+@router.get("/content-calendar/{user_id}")
+def get_content_calendar(user_id: str):
+    items = [c for c in CONTENT_CALENDAR_LOGS if c["user_id"] == user_id]
+    return {"user_id": user_id, "schedules": items}
+
 @router.post("/canvasing-enrichment")
 def log_canvasing_with_enrichment(payload: CanvasingEnrichmentPayload):
-    # Hitung Base XP Canvasing (+60 XP) + Bonus Data Enrichment
     xp_earned = 60
     enrichment_details = ["Kunjungan Lapangan (+60 XP)"]
 
@@ -200,7 +242,6 @@ def log_canvasing_with_enrichment(payload: CanvasingEnrichmentPayload):
         xp_earned += 15
         enrichment_details.append("Catatan Survey Kebutuhan (+15 XP)")
 
-    # Update progres quest CANVASING
     user_progress = USER_QUEST_STATE.setdefault(payload.user_id, {})
     user_progress["CANVASING"] = user_progress.get("CANVASING", 0) + 1
 
@@ -220,14 +261,13 @@ def log_canvasing_with_enrichment(payload: CanvasingEnrichmentPayload):
 
 @router.post("/journal")
 def save_daily_journal(entry: DailyJournalEntry):
-    # Hitung rasio pencapaian target harian
     call_pct = min(100, int((entry.calls_completed / max(1, entry.target_calls)) * 100))
     wa_pct = min(100, int((entry.wa_sent_or_replied / max(1, entry.target_wa)) * 100))
     meet_pct = min(100, int((entry.meetings_completed / max(1, entry.target_meetings)) * 100))
 
     xp_earned = 45
     if call_pct >= 100 and wa_pct >= 100 and meet_pct >= 100:
-        xp_earned += 50  # Bonus "Triple Target Hit!"
+        xp_earned += 50
 
     record = entry.model_dump()
     record["completion_summary"] = {

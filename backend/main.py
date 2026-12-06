@@ -81,3 +81,8 @@ app.include_router(onboarding_router)
 from daily_quests_journal import router as quests_router
 app.include_router(quests_router)
 
+
+# Auto-patched Script Suggester (FORD, SPIN, BANT)
+from script_suggester import router as script_router
+app.include_router(script_router)
+
