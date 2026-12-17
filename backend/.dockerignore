@@ -1,0 +1,12 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite3
+.env
+*.env
+*service-account*.json
+*firebase*adminsdk*.json
+.pytest_cache/
+.git/
